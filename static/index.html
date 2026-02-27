@@ -1,0 +1,1629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CompsIQ — AI-Powered Comparable Company Analysis</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg-primary: #13161f;
+    --bg-secondary: #1c2030;
+    --bg-tertiary: #242840;
+    --accent-blue: #3b82f6;
+    --accent-blue-light: #60a5fa;
+    --text-primary: #f1f5f9;
+    --text-secondary: #c4d0e0;
+    --text-muted: #8896a8;
+    --border: #303a52;
+    --green: #22c55e;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --gold: #fbbf24;
+    --similarity-high: #22c55e;
+    --similarity-mid: #f59e0b;
+    --similarity-low: #fb923c;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'IBM Plex Sans', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    font-size: 13px;
+  }
+
+  /* ---- Header ---- */
+  .header {
+    background: #0d1018;
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo-area { display: flex; align-items: center; gap: 12px; }
+  .logo-text {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--accent-blue-light);
+    letter-spacing: -0.5px;
+  }
+  .logo-sep { color: var(--border); font-size: 20px; }
+  .logo-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  .badge-live {
+    background: #0f2318;
+    border: 1px solid #22c55e;
+    color: var(--green);
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+
+  /* ---- Main layout ---- */
+  .main {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+    height: calc(100vh - 52px);
+  }
+
+  /* ---- Left panel ---- */
+  .left-panel {
+    width: 360px;
+    flex-shrink: 0;
+    background: var(--bg-secondary);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .left-panel::-webkit-scrollbar { width: 4px; }
+  .left-panel::-webkit-scrollbar-track { background: var(--bg-secondary); }
+  .left-panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .form-header {
+    padding: 16px 20px 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-tertiary);
+  }
+  .form-header h2 {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .form-body { padding: 16px 20px; flex: 1; }
+
+  .form-section {
+    margin-bottom: 20px;
+  }
+  .section-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--accent-blue-light);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .field-group { margin-bottom: 12px; }
+  .field-label {
+    display: block;
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+    font-weight: 500;
+  }
+  .field-label span.req { color: var(--accent-blue-light); }
+
+  input[type="text"],
+  input[type="number"],
+  select,
+  textarea {
+    width: 100%;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    padding: 7px 10px;
+    border-radius: 4px;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 12px;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    outline: none;
+    appearance: none;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent-blue);
+    box-shadow: 0 0 0 2px rgba(0,102,204,0.2);
+  }
+  select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2364748b'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    padding-right: 28px;
+    cursor: pointer;
+  }
+  option { background: #242840; }
+  textarea { resize: vertical; min-height: 80px; line-height: 1.5; }
+
+  .radio-group, .checkbox-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .radio-label, .checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    padding: 4px 8px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .radio-label:hover, .checkbox-label:hover {
+    border-color: var(--accent-blue);
+    color: var(--text-primary);
+    background: rgba(0,102,204,0.08);
+  }
+  input[type="radio"], input[type="checkbox"] { display: none; }
+  input[type="radio"]:checked + .radio-label,
+  input[type="checkbox"]:checked + .checkbox-label {
+    background: rgba(0,102,204,0.2);
+    border-color: var(--accent-blue);
+    color: #60a5fa;
+    font-weight: 500;
+  }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .btn-submit {
+    width: 100%;
+    background: var(--accent-blue);
+    color: #fff;
+    border: none;
+    padding: 10px 0;
+    border-radius: 5px;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 0.3px;
+    transition: background 0.15s, transform 0.1s;
+    margin-top: 4px;
+  }
+  .btn-submit:hover:not(:disabled) { background: var(--accent-blue-light); }
+  .btn-submit:active:not(:disabled) { transform: scale(0.99); }
+  .btn-submit:disabled {
+    background: #1e3a5f;
+    color: var(--text-muted);
+    cursor: not-allowed;
+  }
+  .btn-reset {
+    display: block;
+    width: 100%;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 11px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 8px;
+    transition: color 0.15s;
+  }
+  .btn-reset:hover { color: var(--text-secondary); }
+
+  /* ---- Right panel ---- */
+  .right-panel {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg-primary);
+  }
+  .right-panel::-webkit-scrollbar { width: 6px; }
+  .right-panel::-webkit-scrollbar-track { background: var(--bg-primary); }
+  .right-panel::-webkit-scrollbar-thumb { background: #1e2d45; border-radius: 4px; }
+
+  /* ---- Empty state ---- */
+  .empty-state {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 16px;
+    padding: 40px;
+    text-align: center;
+  }
+  .empty-icon {
+    width: 56px;
+    height: 56px;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+  }
+  .empty-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+  .empty-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    max-width: 340px;
+    line-height: 1.6;
+  }
+
+  /* ---- Loading state ---- */
+  .loading-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 40px;
+  }
+  .loading-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    margin-bottom: 8px;
+  }
+  .status-card {
+    width: 360px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: all 0.3s;
+  }
+  .status-card.complete {
+    border-color: rgba(34,197,94,0.3);
+    background: #162418;
+  }
+  .status-card.error {
+    border-color: rgba(239,68,68,0.3);
+    background: #231516;
+  }
+  .status-icon { font-size: 18px; min-width: 24px; text-align: center; }
+  .status-text { flex: 1; }
+  .status-label { font-size: 12px; font-weight: 600; color: var(--text-primary); }
+  .status-detail { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .spinner {
+    width: 18px; height: 18px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent-blue-light);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ---- Results ---- */
+  .results-area { padding: 0; flex: 1; }
+
+  .results-topbar {
+    padding: 14px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-secondary);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .results-company {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text-primary);
+    flex: 1;
+  }
+  .results-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  /* Data depth toggle */
+  .depth-toggle {
+    display: flex;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+    padding: 2px;
+    gap: 2px;
+  }
+  .depth-btn {
+    padding: 5px 14px;
+    border: none;
+    border-radius: 18px;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    background: transparent;
+    color: var(--text-muted);
+    transition: all 0.15s;
+  }
+  .depth-btn.active {
+    background: var(--accent-blue);
+    color: #fff;
+  }
+
+  .btn-export {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    padding: 6px 14px;
+    border-radius: 4px;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-export:hover {
+    border-color: var(--accent-blue);
+    color: var(--text-primary);
+    background: rgba(0,102,204,0.08);
+  }
+
+  /* ---- Valuation banner ---- */
+  .valuation-banner {
+    margin: 16px 24px;
+    background: linear-gradient(135deg, #1a2442 0%, #1e2d52 100%);
+    border: 1px solid #2e4272;
+    border-radius: 8px;
+    padding: 16px 20px;
+  }
+  .val-main {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .val-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .val-range { font-size: 22px; font-weight: 600; color: #60a5fa; font-family: 'IBM Plex Mono', monospace; }
+  .val-sub { font-size: 11px; color: var(--text-secondary); margin-top: 6px; }
+  .val-outlier { font-size: 11px; color: var(--amber); margin-top: 6px; }
+  .val-commentary { font-size: 11px; color: var(--text-muted); margin-top: 10px; font-style: italic; line-height: 1.6; }
+
+  /* ---- Table ---- */
+  .table-container {
+    padding: 0 24px 16px;
+    overflow-x: auto;
+  }
+  .comps-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 900px;
+    font-size: 12px;
+  }
+  .comps-table thead { position: sticky; top: 0; z-index: 10; }
+  .comps-table th {
+    background: #141824;
+    color: var(--text-primary);
+    padding: 8px 10px;
+    text-align: right;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .comps-table th:nth-child(1),
+  .comps-table th:nth-child(2),
+  .comps-table th:nth-child(3) { text-align: left; }
+  .comps-table td {
+    padding: 7px 10px;
+    border-bottom: 1px solid #252d42;
+    text-align: right;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--text-primary);
+    white-space: nowrap;
+  }
+  .comps-table td:nth-child(2),
+  .comps-table td:nth-child(3) { font-family: 'IBM Plex Sans', sans-serif; text-align: left; }
+  .comps-table td:nth-child(1) { text-align: left; }
+  .comps-table tbody tr { background: var(--bg-secondary); cursor: pointer; transition: background 0.1s; }
+  .comps-table tbody tr:nth-child(even) { background: #1f2438; }
+  .comps-table tbody tr:hover { background: #2a3350; }
+  .comps-table tbody tr.sec-verified { border-left: 2px solid var(--gold); }
+  .comps-table tfoot tr { background: #161c2e; }
+  .comps-table tfoot td {
+    font-weight: 600;
+    font-size: 11px;
+    color: var(--text-primary);
+    border-top: 1px solid var(--border);
+  }
+
+  /* Score badge */
+  .score-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .score-high { background: rgba(34,197,94,0.15); color: var(--green); }
+  .score-mid { background: rgba(245,166,35,0.15); color: #f5a623; }
+  .score-low { background: rgba(255,107,53,0.15); color: #ff6b35; }
+  .score-na { background: rgba(100,116,139,0.15); color: var(--text-muted); }
+
+  /* Source badge */
+  .source-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 10px;
+    font-weight: 600;
+    white-space: nowrap;
+    font-family: 'IBM Plex Sans', monospace;
+  }
+  .source-ai { background: rgba(59,130,246,0.15); color: #60a5fa; border: 1px solid rgba(59,130,246,0.2); }
+  .source-sec-ai { background: rgba(255,215,0,0.12); color: var(--gold); border: 1px solid rgba(255,215,0,0.3); }
+  .source-sec { background: rgba(245,166,35,0.15); color: var(--amber); border: 1px solid rgba(245,166,35,0.3); }
+
+  /* NM / N/A values */
+  .val-nm { color: var(--text-secondary); font-style: italic; }
+  .val-na { color: var(--text-muted); }
+
+  /* Expand row */
+  .expand-row td {
+    background: #1e2840 !important;
+    cursor: default;
+    text-align: left;
+    font-family: 'IBM Plex Sans', sans-serif;
+    padding: 14px 18px !important;
+    white-space: normal;
+  }
+  .expand-content { max-width: 900px; }
+  .expand-rationale { line-height: 1.7; color: var(--text-primary); font-size: 12px; margin-bottom: 10px; }
+  .expand-flags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .flag-pill {
+    padding: 2px 9px;
+    background: rgba(59,130,246,0.1);
+    border: 1px solid rgba(59,130,246,0.2);
+    border-radius: 12px;
+    font-size: 10px;
+    color: #60a5fa;
+  }
+  .expand-caution {
+    background: rgba(245,166,35,0.08);
+    border: 1px solid rgba(245,166,35,0.2);
+    border-radius: 4px;
+    padding: 8px 12px;
+    font-size: 11px;
+    color: var(--amber);
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .expand-sec-link { font-size: 11px; color: var(--accent-blue-light); text-decoration: none; }
+  .expand-sec-link:hover { text-decoration: underline; }
+
+  /* Deep-dive columns hidden by default */
+  .deep-col { display: none; }
+  .deep-col.visible { display: table-cell; }
+
+  /* ---- SEC Panel ---- */
+  .sec-panel {
+    margin: 0 24px 24px;
+  }
+  .sec-panel-header {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    padding: 12px 0 8px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .sec-panel-sub { font-size: 11px; color: var(--text-muted); margin-bottom: 12px; font-style: normal; }
+  .sec-cards { display: flex; flex-direction: column; gap: 10px; }
+  .sec-card {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px 16px;
+  }
+  .sec-card.high-conf { border-left: 3px solid var(--green); }
+  .sec-card.medium-conf { border-left: 3px solid var(--amber); }
+  .sec-card-header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  .sec-ticker {
+    background: rgba(59,130,246,0.15);
+    color: #60a5fa;
+    border: 1px solid rgba(59,130,246,0.2);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .sec-company-name { font-weight: 600; color: var(--text-primary); font-size: 13px; }
+  .sec-filing-date { font-size: 11px; color: var(--text-muted); margin-left: auto; }
+  .sec-meta { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .sec-mentions { font-size: 11px; color: var(--text-secondary); }
+  .conf-badge {
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 10px;
+    font-weight: 600;
+  }
+  .conf-high { background: rgba(0,200,81,0.15); color: var(--green); }
+  .conf-med { background: rgba(245,166,35,0.15); color: var(--amber); }
+  .also-in-set { background: rgba(0,200,81,0.1); color: var(--green); border: 1px solid rgba(0,200,81,0.2); padding: 2px 8px; border-radius: 10px; font-size: 10px; }
+  .sec-quote {
+    background: #161c2e;
+    border-left: 3px solid var(--accent-blue);
+    padding: 8px 12px;
+    font-size: 11px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+    margin-bottom: 8px;
+    font-style: italic;
+    border-radius: 0 4px 4px 0;
+  }
+  .sec-link { font-size: 11px; color: var(--accent-blue-light); text-decoration: none; }
+  .sec-link:hover { text-decoration: underline; }
+
+  .sec-empty {
+    font-size: 12px;
+    color: var(--text-muted);
+    padding: 16px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-style: italic;
+  }
+
+  /* Cross-validation note */
+  .cross-val-note {
+    margin: 0 24px 24px;
+    padding: 10px 16px;
+    background: rgba(59,130,246,0.08);
+    border: 1px solid rgba(0,102,204,0.15);
+    border-radius: 6px;
+    font-size: 11px;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* ---- Add comp bar ---- */
+  .add-comp-bar {
+    padding: 10px 24px;
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .add-comp-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .add-comp-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 260px;
+  }
+  .add-comp-input {
+    flex: 1;
+    max-width: 280px;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    padding: 6px 10px;
+    border-radius: 4px;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .add-comp-input:focus {
+    border-color: var(--accent-blue);
+    box-shadow: 0 0 0 2px rgba(0,102,204,0.2);
+  }
+  .add-comp-input::placeholder { color: var(--text-muted); }
+  .btn-add-comp {
+    background: rgba(0,102,204,0.15);
+    border: 1px solid rgba(0,102,204,0.35);
+    color: #60a5fa;
+    padding: 6px 14px;
+    border-radius: 4px;
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-add-comp:hover:not(:disabled) {
+    background: rgba(0,102,204,0.25);
+    border-color: var(--accent-blue-light);
+  }
+  .btn-add-comp:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .add-comp-feedback {
+    font-size: 11px;
+    padding: 4px 0;
+    min-width: 0;
+  }
+  .add-comp-feedback.success { color: var(--green); }
+  .add-comp-feedback.error { color: var(--red); }
+  .add-comp-feedback.loading { color: var(--text-muted); }
+
+  /* Manual source badge */
+  .source-manual {
+    background: rgba(138,92,246,0.12);
+    color: #a78bfa;
+    border: 1px solid rgba(138,92,246,0.25);
+  }
+  /* New-row flash animation */
+  @keyframes rowFlash {
+    0%   { background: rgba(0,102,204,0.22); }
+    100% { background: inherit; }
+  }
+  .row-new { animation: rowFlash 1.4s ease-out forwards; }
+
+  /* ---- Utility ---- */
+  .mt-4 { margin-top: 4px; }
+  .hidden { display: none !important; }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .main { flex-direction: column; height: auto; overflow: visible; }
+    .left-panel { width: 100%; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+    .right-panel { height: auto; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div class="logo-area">
+    <span class="logo-text">CompsIQ</span>
+    <span class="logo-sep">|</span>
+    <span class="logo-sub">AI-Powered Comparable Company Analysis</span>
+  </div>
+  <div class="header-right">
+    <span class="badge-live">● Live</span>
+    <span>Powered by Claude AI + SEC EDGAR</span>
+  </div>
+</header>
+
+<!-- Main layout -->
+<div class="main">
+
+  <!-- Left Panel: Intake Form -->
+  <div class="left-panel">
+    <div class="form-header">
+      <h2>Private Company Profile</h2>
+    </div>
+    <div class="form-body">
+      <form id="intake-form" onsubmit="handleSubmit(event)">
+
+        <!-- Company Identity -->
+        <div class="form-section">
+          <div class="section-label">Company Identity</div>
+
+          <div class="field-group">
+            <label class="field-label">Company Name <span class="req">*</span></label>
+            <input type="text" id="company_name" placeholder="e.g. Meridian Analytics" required/>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">Sector <span class="req">*</span></label>
+            <select id="sector" required>
+              <option value="">Select sector...</option>
+              <option>Technology</option>
+              <option>Healthcare</option>
+              <option>Financial Services</option>
+              <option>Consumer</option>
+              <option>Industrials</option>
+              <option>Energy</option>
+              <option>Real Estate</option>
+              <option>Materials</option>
+              <option>Utilities</option>
+              <option>Communications</option>
+            </select>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">Sub-vertical</label>
+            <input type="text" id="sub_vertical" placeholder="e.g. B2B SaaS, Medical Devices"/>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">Business Model <span class="req">*</span></label>
+            <div class="radio-group" id="biz-model-group">
+              <label><input type="radio" name="business_model" value="SaaS"/><span class="radio-label">SaaS</span></label>
+              <label><input type="radio" name="business_model" value="Marketplace"/><span class="radio-label">Marketplace</span></label>
+              <label><input type="radio" name="business_model" value="Services"/><span class="radio-label">Services</span></label>
+              <label><input type="radio" name="business_model" value="Hardware"/><span class="radio-label">Hardware</span></label>
+              <label><input type="radio" name="business_model" value="Consumer"/><span class="radio-label">Consumer</span></label>
+              <label><input type="radio" name="business_model" value="Industrial"/><span class="radio-label">Industrial</span></label>
+              <label><input type="radio" name="business_model" value="Financial Services"/><span class="radio-label">FinSvc</span></label>
+              <label><input type="radio" name="business_model" value="Other"/><span class="radio-label">Other</span></label>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">Geography / End Markets</label>
+            <div class="checkbox-group">
+              <label><input type="checkbox" name="geography" value="North America"/><span class="checkbox-label">N. America</span></label>
+              <label><input type="checkbox" name="geography" value="Europe"/><span class="checkbox-label">Europe</span></label>
+              <label><input type="checkbox" name="geography" value="Asia-Pacific"/><span class="checkbox-label">Asia-Pac</span></label>
+              <label><input type="checkbox" name="geography" value="Latin America"/><span class="checkbox-label">LatAm</span></label>
+              <label><input type="checkbox" name="geography" value="Global"/><span class="checkbox-label">Global</span></label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Financials -->
+        <div class="form-section">
+          <div class="section-label">Financials (LTM)</div>
+
+          <div class="two-col">
+            <div class="field-group">
+              <label class="field-label">Revenue ($M) <span class="req">*</span></label>
+              <input type="number" id="revenue_ltm" step="0.1" placeholder="e.g. 85" required/>
+            </div>
+            <div class="field-group">
+              <label class="field-label">EBITDA ($M)</label>
+              <input type="number" id="ebitda_ltm" step="0.1" placeholder="e.g. -12"/>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="field-group">
+              <label class="field-label">Rev Growth YoY (%)</label>
+              <input type="number" id="revenue_growth_pct" step="0.1" placeholder="e.g. 35"/>
+            </div>
+            <div class="field-group">
+              <label class="field-label">Gross Margin (%)</label>
+              <input type="number" id="gross_margin_pct" step="0.1" placeholder="e.g. 72"/>
+            </div>
+          </div>
+        </div>
+
+        <!-- Business Context -->
+        <div class="form-section">
+          <div class="section-label">Business Context</div>
+
+          <div class="field-group">
+            <label class="field-label">Growth Stage</label>
+            <div class="radio-group">
+              <label><input type="radio" name="growth_stage" value="Early Stage"/><span class="radio-label">Early Stage</span></label>
+              <label><input type="radio" name="growth_stage" value="Growth"/><span class="radio-label">Growth</span></label>
+              <label><input type="radio" name="growth_stage" value="Mature"/><span class="radio-label">Mature</span></label>
+              <label><input type="radio" name="growth_stage" value="Declining"/><span class="radio-label">Declining</span></label>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">Business Description <span class="req">*</span></label>
+            <textarea id="description" rows="5" placeholder="Describe what the company does, who it sells to, how it makes money, and any notable competitive differentiators (3–5 sentences)" required></textarea>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-submit" id="submit-btn">
+          ⚡ Run Comparable Analysis
+        </button>
+        <button type="button" class="btn-reset" onclick="resetForm()">Reset form</button>
+
+      </form>
+    </div>
+  </div>
+
+  <!-- Right Panel: Results -->
+  <div class="right-panel" id="right-panel">
+
+    <!-- Empty state (default) -->
+    <div class="empty-state" id="empty-state">
+      <div class="empty-icon">📊</div>
+      <div class="empty-title">No Analysis Loaded</div>
+      <div class="empty-sub">Enter your private company details and click "Run Comparable Analysis" to generate an AI-powered comps sheet with SEC filing validation.</div>
+    </div>
+
+    <!-- Loading state (hidden initially) -->
+    <div class="loading-state hidden" id="loading-state">
+      <div class="loading-title">Running analysis — this takes about 30-60 seconds</div>
+      <div class="status-card" id="status-ai">
+        <div class="spinner" id="spin-ai"></div>
+        <div class="status-text">
+          <div class="status-label">🤖 AI Comp Identification</div>
+          <div class="status-detail" id="detail-ai">Claude is identifying comparable companies...</div>
+        </div>
+      </div>
+      <div class="status-card" id="status-edgar">
+        <div class="spinner" id="spin-edgar"></div>
+        <div class="status-text">
+          <div class="status-label">🏛 SEC EDGAR Search</div>
+          <div class="status-detail" id="detail-edgar">Searching 10-K filings for competitor mentions...</div>
+        </div>
+      </div>
+      <div class="status-card" id="status-fin">
+        <div class="spinner" id="spin-fin"></div>
+        <div class="status-text">
+          <div class="status-label">📊 Financial Data</div>
+          <div class="status-detail" id="detail-fin">Waiting for comp identification...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Results state (hidden initially) -->
+    <div id="results-state" class="hidden results-area">
+
+      <!-- Top bar -->
+      <div class="results-topbar">
+        <div style="flex:1;">
+          <div class="results-company" id="res-company-name">—</div>
+          <div class="results-sub" id="res-timestamp">—</div>
+        </div>
+        <div class="depth-toggle">
+          <button class="depth-btn active" id="btn-hl" onclick="setDepth('high_level')">High Level</button>
+          <button class="depth-btn" id="btn-dd" onclick="setDepth('deep_dive')">Deep Dive</button>
+        </div>
+        <button class="btn-export" onclick="exportToExcel()">⬇ Export to Excel</button>
+      </div>
+
+      <!-- Add comp bar -->
+      <div class="add-comp-bar" id="add-comp-bar">
+        <span class="add-comp-label">Add comp:</span>
+        <div class="add-comp-input-wrap">
+          <input
+            class="add-comp-input"
+            id="add-comp-input"
+            type="text"
+            placeholder="Ticker or company name (e.g. MSFT, Microsoft)"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();addComp();}"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button class="btn-add-comp" id="btn-add-comp" onclick="addComp()">
+            <span id="add-comp-btn-icon">+</span> Evaluate &amp; Add
+          </button>
+          <span class="add-comp-feedback" id="add-comp-feedback"></span>
+        </div>
+      </div>
+
+      <!-- Valuation banner -->
+      <div class="valuation-banner" id="val-banner">
+        <div class="val-main">
+          <span class="val-label">📈 Implied Enterprise Value Range</span>
+          <span class="val-range" id="val-range">—</span>
+        </div>
+        <div class="val-sub" id="val-sub">—</div>
+        <div class="val-outlier hidden" id="val-outlier">—</div>
+        <div class="val-commentary" id="val-commentary">—</div>
+      </div>
+
+      <!-- Comps table -->
+      <div class="table-container">
+        <table class="comps-table" id="comps-table">
+          <thead>
+            <tr>
+              <th style="width:60px;">Ticker</th>
+              <th>Company</th>
+              <th style="width:60px;">Score</th>
+              <th>Mkt Cap</th>
+              <th>EV</th>
+              <th>EV/Rev LTM</th>
+              <th>EV/EBITDA LTM</th>
+              <th>Rev Growth</th>
+              <th>Impl. EV</th>
+              <th>Source</th>
+              <th class="deep-col">EV/Rev NTM</th>
+              <th class="deep-col">EV/EBITDA NTM</th>
+              <th class="deep-col">Gross Margin</th>
+              <th class="deep-col">EBITDA Margin</th>
+              <th class="deep-col">Rule of 40</th>
+            </tr>
+          </thead>
+          <tbody id="comps-tbody"></tbody>
+          <tfoot id="comps-tfoot"></tfoot>
+        </table>
+      </div>
+
+      <!-- SEC Panel -->
+      <div class="sec-panel" id="sec-panel">
+        <div class="sec-panel-header">🏛 SEC EDGAR Filing Intelligence</div>
+        <div class="sec-panel-sub" id="sec-sub">—</div>
+        <div class="sec-cards" id="sec-cards-container">—</div>
+      </div>
+
+      <!-- Cross-validation note -->
+      <div class="cross-val-note hidden" id="cross-val-note">
+        🔄 <span id="cross-val-text"></span>
+      </div>
+
+    </div><!-- /results-state -->
+
+  </div><!-- /right-panel -->
+</div><!-- /main -->
+
+<script>
+// ---------------------------------------------------------------------------
+// State
+// ---------------------------------------------------------------------------
+const state = {
+  currentAnalysis: null,
+  sessionId: null,
+  dataDepth: 'high_level',
+  expandedRows: new Set(),
+  pollInterval: null,
+};
+
+// ---------------------------------------------------------------------------
+// Utilities
+// ---------------------------------------------------------------------------
+function fmt(val, suffix='x') {
+  if (val === null || val === undefined) return '<span class="val-na">—</span>';
+  if (val === 'NM' || val === 'nm') return '<span class="val-nm">NM</span>';
+  const n = parseFloat(val);
+  if (isNaN(n)) return '<span class="val-na">—</span>';
+  return n.toFixed(1) + suffix;
+}
+function fmtB(val) {
+  if (val === null || val === undefined) return '<span class="val-na">—</span>';
+  const n = parseFloat(val);
+  if (isNaN(n)) return '<span class="val-na">—</span>';
+  if (n >= 1) return '$' + n.toFixed(1) + 'B';
+  return '$' + (n * 1000).toFixed(0) + 'M';
+}
+function fmtM(val) {
+  if (val === null || val === undefined) return '<span class="val-na">N/A</span>';
+  const n = parseFloat(val);
+  if (isNaN(n)) return '<span class="val-na">N/A</span>';
+  if (n >= 1000) return '$' + (n/1000).toFixed(1) + 'B';
+  return '$' + Math.round(n) + 'M';
+}
+function fmtPct(val) { return fmt(val, '%'); }
+function fmtMultiple(val) { return fmt(val, 'x'); }
+
+function scoreBadge(score) {
+  if (score === null || score === undefined) return '<span class="score-badge score-na">—</span>';
+  const s = parseFloat(score);
+  const cls = s >= 8 ? 'score-high' : s >= 6 ? 'score-mid' : 'score-low';
+  return `<span class="score-badge ${cls}">${s.toFixed(1)}</span>`;
+}
+
+function sourceBadge(source) {
+  if (source === 'SEC+AI') return '<span class="source-badge source-sec-ai">🏛 SEC + AI</span>';
+  if (source === 'SEC_ONLY') return '<span class="source-badge source-sec">🏛 SEC Only</span>';
+  if (source === 'Manual') return '<span class="source-badge source-manual">✏ Manual</span>';
+  return '<span class="source-badge source-ai">🤖 AI</span>';
+}
+
+function impliedEV(comp, analysis) {
+  const fd = comp.financial_data;
+  if (!fd) return '<span class="val-na">—</span>';
+  const iv = analysis.implied_valuation;
+  const rev = analysis.intake ? analysis.intake.revenue_ltm : null;
+  if (!rev || !iv || !fd.ev_revenue_ltm) return '<span class="val-na">—</span>';
+  const evMultiple = parseFloat(fd.ev_revenue_ltm);
+  if (isNaN(evMultiple)) return '<span class="val-na">—</span>';
+  const evM = evMultiple * rev;
+  return fmtM(evM);
+}
+
+// ---------------------------------------------------------------------------
+// Form handling
+// ---------------------------------------------------------------------------
+function collectForm() {
+  const geo = Array.from(document.querySelectorAll('input[name="geography"]:checked')).map(c=>c.value);
+  const bm = document.querySelector('input[name="business_model"]:checked');
+  const gs = document.querySelector('input[name="growth_stage"]:checked');
+  return {
+    company_name: document.getElementById('company_name').value.trim(),
+    sector: document.getElementById('sector').value,
+    sub_vertical: document.getElementById('sub_vertical').value.trim(),
+    business_model: bm ? bm.value : '',
+    geography: geo,
+    revenue_ltm: parseFloat(document.getElementById('revenue_ltm').value) || null,
+    ebitda_ltm: parseFloat(document.getElementById('ebitda_ltm').value) || null,
+    revenue_growth_pct: parseFloat(document.getElementById('revenue_growth_pct').value) || null,
+    gross_margin_pct: parseFloat(document.getElementById('gross_margin_pct').value) || null,
+    growth_stage: gs ? gs.value : '',
+    description: document.getElementById('description').value.trim(),
+  };
+}
+
+function resetForm() {
+  document.getElementById('intake-form').reset();
+  document.querySelectorAll('.radio-label, .checkbox-label').forEach(l=>l.parentElement.classList.remove('active'));
+  showEmptyState();
+  state.currentAnalysis = null;
+  state.sessionId = null;
+  state.expandedRows.clear();
+  if (state.pollInterval) clearInterval(state.pollInterval);
+}
+
+async function handleSubmit(e) {
+  e.preventDefault();
+  const data = collectForm();
+  if (!data.company_name || !data.sector || !data.business_model || !data.revenue_ltm) {
+    alert('Please fill in all required fields (Company Name, Sector, Business Model, Revenue).');
+    return;
+  }
+  await runAnalysis(data);
+}
+
+// ---------------------------------------------------------------------------
+// API calls
+// ---------------------------------------------------------------------------
+async function runAnalysis(formData) {
+  showLoadingState();
+  const submitBtn = document.getElementById('submit-btn');
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Analyzing...';
+
+  // Start polling for status updates
+  let tmpSessionId = null;
+
+  try {
+    const resp = await fetch('/api/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(formData),
+    });
+
+    if (!resp.ok) {
+      const err = await resp.json().catch(()=>({detail: 'Unknown server error'}));
+      throw new Error(err.detail || `HTTP ${resp.status}`);
+    }
+
+    const result = await resp.json();
+    // Attach intake for implied EV per-row calc
+    result.intake = formData;
+
+    state.currentAnalysis = result;
+    state.sessionId = result.session_id;
+
+    renderResults(result);
+
+  } catch (err) {
+    showErrorState(err.message);
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = '⚡ Run Comparable Analysis';
+    if (state.pollInterval) clearInterval(state.pollInterval);
+  }
+}
+
+async function exportToExcel() {
+  if (!state.sessionId) return;
+  window.location.href = `/api/export/${state.sessionId}`;
+}
+
+// ---------------------------------------------------------------------------
+// UI states
+// ---------------------------------------------------------------------------
+function showEmptyState() {
+  document.getElementById('empty-state').classList.remove('hidden');
+  document.getElementById('loading-state').classList.add('hidden');
+  document.getElementById('results-state').classList.add('hidden');
+}
+
+function showLoadingState() {
+  document.getElementById('empty-state').classList.add('hidden');
+  document.getElementById('loading-state').classList.remove('hidden');
+  document.getElementById('results-state').classList.add('hidden');
+
+  // Reset status cards
+  ['ai','edgar','fin'].forEach(k=>{
+    const card = document.getElementById(`status-${k}`);
+    card.classList.remove('complete','error');
+    const spin = document.getElementById(`spin-${k}`);
+    if(spin) { spin.className = 'spinner'; }
+  });
+  document.getElementById('detail-ai').textContent = 'Claude is identifying comparable companies...';
+  document.getElementById('detail-edgar').textContent = 'Searching 10-K filings for competitor mentions...';
+  document.getElementById('detail-fin').textContent = 'Waiting for comp identification...';
+}
+
+function showErrorState(message) {
+  document.getElementById('loading-state').classList.add('hidden');
+  document.getElementById('empty-state').classList.remove('hidden');
+
+  const emptyState = document.getElementById('empty-state');
+  emptyState.innerHTML = `
+    <div class="empty-icon">⚠️</div>
+    <div class="empty-title" style="color:#ff4444">Analysis Failed</div>
+    <div class="empty-sub">${escHtml(message)}</div>
+    <button onclick="showEmptyState()" style="margin-top:16px;padding:8px 20px;background:var(--bg-tertiary);border:1px solid var(--border);color:var(--text-secondary);border-radius:4px;cursor:pointer;">Dismiss</button>
+  `;
+}
+
+function showResultsState() {
+  document.getElementById('empty-state').classList.add('hidden');
+  document.getElementById('loading-state').classList.add('hidden');
+  document.getElementById('results-state').classList.remove('hidden');
+}
+
+// ---------------------------------------------------------------------------
+// Depth toggle
+// ---------------------------------------------------------------------------
+function setDepth(depth) {
+  state.dataDepth = depth;
+  document.getElementById('btn-hl').classList.toggle('active', depth==='high_level');
+  document.getElementById('btn-dd').classList.toggle('active', depth==='deep_dive');
+
+  document.querySelectorAll('.deep-col').forEach(el=>{
+    el.classList.toggle('visible', depth==='deep_dive');
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Row expand
+// ---------------------------------------------------------------------------
+function toggleRow(ticker) {
+  const existing = document.getElementById(`expand-${ticker}`);
+  if (existing) {
+    existing.remove();
+    state.expandedRows.delete(ticker);
+    return;
+  }
+  state.expandedRows.add(ticker);
+
+  const comp = state.currentAnalysis.comps.find(c=>c.ticker===ticker);
+  if (!comp) return;
+
+  const tbody = document.getElementById('comps-tbody');
+  const targetRow = document.querySelector(`tr[data-ticker="${ticker}"]`);
+  if (!targetRow) return;
+
+  const colCount = document.querySelectorAll('#comps-table thead th').length;
+  const tr = document.createElement('tr');
+  tr.id = `expand-${ticker}`;
+  tr.className = 'expand-row';
+
+  const flags = (comp.similarity_flags||[]).map(f=>`<span class="flag-pill">${escHtml(f)}</span>`).join('');
+  const caution = comp.caution_note ? `<div class="expand-caution"><span>⚠</span><span>${escHtml(comp.caution_note)}</span></div>` : '';
+  const secLink = comp.sec_verified && comp.edgar_data
+    ? `<a class="expand-sec-link" href="${comp.edgar_data.sec_filing_url}" target="_blank">🔗 View SEC 10-K Filing</a>`
+    : '';
+
+  tr.innerHTML = `<td colspan="${colCount}">
+    <div class="expand-content">
+      <div class="expand-rationale">${escHtml(comp.similarity_rationale || '')}</div>
+      ${flags ? `<div class="expand-flags">${flags}</div>` : ''}
+      ${caution}
+      ${secLink}
+    </div>
+  </td>`;
+
+  targetRow.insertAdjacentElement('afterend', tr);
+}
+
+// ---------------------------------------------------------------------------
+// Main render
+// ---------------------------------------------------------------------------
+function renderResults(data) {
+  showResultsState();
+
+  // Top bar
+  const ts = new Date(data.analysis_timestamp);
+  document.getElementById('res-company-name').textContent =
+    `${data.company_name} — Comparable Company Analysis`;
+  document.getElementById('res-timestamp').textContent =
+    `Generated ${ts.toLocaleDateString()} ${ts.toLocaleTimeString()} · ${data.comps.length} comps · Claude claude-sonnet-4-6`;
+
+  // Valuation banner
+  renderValuationBanner(data);
+
+  // Comps table
+  renderCompsTable(data);
+
+  // SEC panel
+  renderSECPanel(data);
+
+  // Cross-validation
+  const stats = data.comp_set_stats || {};
+  const xv = document.getElementById('cross-val-note');
+  const xt = document.getElementById('cross-val-text');
+  if (stats.cross_validation_count > 0) {
+    xt.textContent = `${stats.cross_validation_count} SEC-validated competitor mention(s) found across ${stats.cross_validation_total} comps, confirming sector cohesion.`;
+    xv.classList.remove('hidden');
+  } else {
+    xv.classList.add('hidden');
+  }
+
+  // Apply current depth
+  setDepth(state.dataDepth);
+}
+
+function renderValuationBanner(data) {
+  const iv = data.implied_valuation || {};
+  const rangeEl = document.getElementById('val-range');
+  const subEl = document.getElementById('val-sub');
+  const outlierEl = document.getElementById('val-outlier');
+  const comEl = document.getElementById('val-commentary');
+
+  if (iv.ev_range_low_m && iv.ev_range_high_m) {
+    rangeEl.textContent = `${fmtM(iv.ev_range_low_m).replace(/<[^>]+>/g,'')} – ${fmtM(iv.ev_range_high_m).replace(/<[^>]+>/g,'')}`;
+  } else {
+    rangeEl.textContent = 'N/A';
+  }
+
+  const medRev = iv.median_ev_revenue_ltm ? iv.median_ev_revenue_ltm.toFixed(1)+'x' : 'N/A';
+  const medEbt = iv.median_ev_ebitda_ltm ? iv.median_ev_ebitda_ltm.toFixed(1)+'x' : 'NM';
+  const nComps = data.comps.length;
+  subEl.textContent = `Based on ${nComps} comps · Median EV/Revenue: ${medRev} · Median EV/EBITDA: ${medEbt}`;
+
+  if (iv.outlier_ticker && iv.outlier_multiple && iv.median_ex_outlier) {
+    outlierEl.textContent =
+      `⚠ Excluding ${iv.outlier_ticker} (outlier high at ${iv.outlier_multiple.toFixed(1)}x) shifts median EV/Revenue from ${(iv.median_ev_revenue_ltm||0).toFixed(1)}x → ${iv.median_ex_outlier.toFixed(1)}x`;
+    outlierEl.classList.remove('hidden');
+  } else {
+    outlierEl.classList.add('hidden');
+  }
+
+  comEl.textContent = iv.comp_set_commentary || '';
+}
+
+function renderCompsTable(data) {
+  const tbody = document.getElementById('comps-tbody');
+  const tfoot = document.getElementById('comps-tfoot');
+  tbody.innerHTML = '';
+  tfoot.innerHTML = '';
+
+  const iv = data.implied_valuation || {};
+
+  data.comps.forEach((comp, i) => {
+    const fd = comp.financial_data || {};
+    const secClass = comp.sec_verified ? 'sec-verified' : '';
+
+    // Implied EV for this comp
+    let compImplEV = '—';
+    const intake = data.intake || {};
+    const rev = intake.revenue_ltm;
+    if (rev && fd.ev_revenue_ltm !== null && fd.ev_revenue_ltm !== undefined && fd.ev_revenue_ltm !== 'NM') {
+      compImplEV = fmtM(parseFloat(fd.ev_revenue_ltm) * rev);
+    }
+
+    const row = document.createElement('tr');
+    row.dataset.ticker = comp.ticker;
+    row.className = secClass;
+    row.onclick = () => toggleRow(comp.ticker);
+
+    row.innerHTML = `
+      <td style="font-family:'IBM Plex Mono',monospace;font-weight:600;color:#60a5fa;">${escHtml(comp.ticker)}</td>
+      <td style="color:var(--text-primary);">${escHtml(comp.company_name)}</td>
+      <td>${scoreBadge(comp.similarity_score)}</td>
+      <td>${fmtB(fd.market_cap_b)}</td>
+      <td>${fmtB(fd.enterprise_value_b)}</td>
+      <td>${fmtMultiple(fd.ev_revenue_ltm)}</td>
+      <td>${fmtMultiple(fd.ev_ebitda_ltm)}</td>
+      <td>${fmtPct(fd.revenue_growth_pct)}</td>
+      <td style="font-family:'IBM Plex Mono',monospace;">${compImplEV}</td>
+      <td>${sourceBadge(comp.source)}</td>
+      <td class="deep-col">${fmtMultiple(fd.ev_revenue_ntm)}</td>
+      <td class="deep-col">${fmtMultiple(fd.ev_ebitda_ntm)}</td>
+      <td class="deep-col">${fmtPct(fd.gross_margin_pct)}</td>
+      <td class="deep-col">${fmtPct(fd.ebitda_margin_pct)}</td>
+      <td class="deep-col">${fmtPct(fd.rule_of_40)}</td>
+    `;
+    tbody.appendChild(row);
+  });
+
+  // Stats footer
+  const stats = data.comp_set_stats || {};
+  const footLabels = ['Median', '25th Pct', '75th Pct', 'Mean'];
+  const footKeys = [
+    ['median_ev_revenue','median_ev_ebitda'],
+    ['p25_ev_revenue', null],
+    ['p75_ev_revenue', null],
+    ['mean_ev_revenue', null],
+  ];
+
+  // Compute from comps
+  const fds = data.comps.map(c=>c.financial_data||{});
+  function compStat(arr, fn) {
+    const clean = arr.filter(v=>v!==null&&v!==undefined&&v!=='NM').map(Number).filter(v=>!isNaN(v));
+    if (!clean.length) return null;
+    clean.sort((a,b)=>a-b);
+    return fn(clean);
+  }
+  const med = arr => { const n=arr.length; return n%2===0?(arr[n/2-1]+arr[n/2])/2:arr[Math.floor(n/2)]; };
+  const mean = arr => arr.reduce((a,b)=>a+b,0)/arr.length;
+  const pct = (arr,p) => { const idx=(arr.length-1)*p/100; const lo=Math.floor(idx); const hi=Math.min(lo+1,arr.length-1); return arr[lo]+(arr[hi]-arr[lo])*(idx-lo); };
+
+  const evRevLTM = fds.map(f=>f.ev_revenue_ltm);
+  const evEbtLTM = fds.map(f=>f.ev_ebitda_ltm);
+  const revGrowth = fds.map(f=>f.revenue_growth_pct);
+  const evRevNTM = fds.map(f=>f.ev_revenue_ntm);
+  const evEbtNTM = fds.map(f=>f.ev_ebitda_ntm);
+  const grossMgn = fds.map(f=>f.gross_margin_pct);
+  const ebtdaMgn = fds.map(f=>f.ebitda_margin_pct);
+  const r40 = fds.map(f=>f.rule_of_40);
+
+  const statsRows = [
+    { label: 'Median', fns: { evRev: a=>compStat(a,med), evEbt: a=>compStat(a,med), rg: a=>compStat(a,med), evRevN: a=>compStat(a,med), evEbtN: a=>compStat(a,med), gm: a=>compStat(a,med), em: a=>compStat(a,med), r4: a=>compStat(a,med) } },
+    { label: 'Mean',   fns: { evRev: a=>compStat(a,mean), evEbt: a=>compStat(a,mean), rg: a=>compStat(a,mean), evRevN: a=>compStat(a,mean), evEbtN: a=>compStat(a,mean), gm: a=>compStat(a,mean), em: a=>compStat(a,mean), r4: a=>compStat(a,mean) } },
+    { label: '25th Pct', fns: { evRev: a=>compStat(a,x=>pct(x,25)), evEbt: a=>compStat(a,x=>pct(x,25)), rg: a=>compStat(a,x=>pct(x,25)), evRevN: a=>compStat(a,x=>pct(x,25)), evEbtN: a=>compStat(a,x=>pct(x,25)), gm: a=>compStat(a,x=>pct(x,25)), em: a=>compStat(a,x=>pct(x,25)), r4: a=>compStat(a,x=>pct(x,25)) } },
+    { label: '75th Pct', fns: { evRev: a=>compStat(a,x=>pct(x,75)), evEbt: a=>compStat(a,x=>pct(x,75)), rg: a=>compStat(a,x=>pct(x,75)), evRevN: a=>compStat(a,x=>pct(x,75)), evEbtN: a=>compStat(a,x=>pct(x,75)), gm: a=>compStat(a,x=>pct(x,75)), em: a=>compStat(a,x=>pct(x,75)), r4: a=>compStat(a,x=>pct(x,75)) } },
+  ];
+
+  statsRows.forEach(stat => {
+    const tr = document.createElement('tr');
+    const v_evRev = stat.fns.evRev(evRevLTM);
+    const v_evEbt = stat.fns.evEbt(evEbtLTM);
+    const v_rg = stat.fns.rg(revGrowth);
+    const v_evRevN = stat.fns.evRevN(evRevNTM);
+    const v_evEbtN = stat.fns.evEbtN(evEbtNTM);
+    const v_gm = stat.fns.gm(grossMgn);
+    const v_em = stat.fns.em(ebtdaMgn);
+    const v_r4 = stat.fns.r4(r40);
+
+    tr.innerHTML = `
+      <td colspan="3" style="font-style:italic;color:var(--text-muted);text-align:left;font-family:'IBM Plex Sans',sans-serif;">${stat.label}</td>
+      <td>—</td><td>—</td>
+      <td>${v_evRev!==null?v_evRev.toFixed(1)+'x':'—'}</td>
+      <td>${v_evEbt!==null?v_evEbt.toFixed(1)+'x':'—'}</td>
+      <td>${v_rg!==null?v_rg.toFixed(1)+'%':'—'}</td>
+      <td>—</td><td>—</td>
+      <td class="deep-col">${v_evRevN!==null?v_evRevN.toFixed(1)+'x':'—'}</td>
+      <td class="deep-col">${v_evEbtN!==null?v_evEbtN.toFixed(1)+'x':'—'}</td>
+      <td class="deep-col">${v_gm!==null?v_gm.toFixed(1)+'%':'—'}</td>
+      <td class="deep-col">${v_em!==null?v_em.toFixed(1)+'%':'—'}</td>
+      <td class="deep-col">${v_r4!==null?v_r4.toFixed(1)+'%':'—'}</td>
+    `;
+    tfoot.appendChild(tr);
+  });
+}
+
+function renderSECPanel(data) {
+  const panel = document.getElementById('sec-panel');
+  const subEl = document.getElementById('sec-sub');
+  const cardsEl = document.getElementById('sec-cards-container');
+  const compTickers = new Set(data.comps.map(c=>c.ticker.toUpperCase()));
+
+  subEl.textContent = `Public companies whose 10-K filings name "${data.company_name}" as a direct competitor (last 3 years)`;
+
+  const results = data.edgar_results || [];
+  if (!results.length) {
+    cardsEl.innerHTML = `<div class="sec-empty">No 10-K filings found naming "${escHtml(data.company_name)}" as a competitor. Comps are based on AI business model analysis only.</div>`;
+    return;
+  }
+
+  cardsEl.innerHTML = results.map(er => {
+    const confClass = er.confidence === 'high' ? 'high-conf' : 'medium-conf';
+    const confBadge = er.confidence === 'high'
+      ? '<span class="conf-badge conf-high">High Confidence</span>'
+      : '<span class="conf-badge conf-med">Medium Confidence</span>';
+    const inSet = compTickers.has(er.ticker.toUpperCase());
+    const inSetBadge = inSet ? '<span class="also-in-set">✓ Also in comp set</span>' : '';
+
+    return `
+      <div class="sec-card ${confClass}">
+        <div class="sec-card-header">
+          <span class="sec-ticker">${escHtml(er.ticker)}</span>
+          <span class="sec-company-name">${escHtml(er.company_name)}</span>
+          ${inSetBadge}
+          <span class="sec-filing-date">${escHtml(er.filing_date || '')}</span>
+        </div>
+        <div class="sec-meta">
+          <span class="sec-mentions">Referenced ${er.mention_count} time(s)</span>
+          ${confBadge}
+        </div>
+        ${er.confirming_quote ? `<div class="sec-quote">"${escHtml(er.confirming_quote)}"</div>` : ''}
+        <a class="sec-link" href="${escHtml(er.sec_filing_url)}" target="_blank">🔗 View SEC Filing on EDGAR</a>
+      </div>
+    `;
+  }).join('');
+}
+
+// ---------------------------------------------------------------------------
+// XSS protection
+// ---------------------------------------------------------------------------
+function escHtml(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;')
+    .replace(/'/g,'&#39;');
+}
+
+// ---------------------------------------------------------------------------
+// Pre-fill test case (dev helper — remove for production)
+// ---------------------------------------------------------------------------
+function prefillTestCase() {
+  document.getElementById('company_name').value = 'Meridian Analytics';
+  document.getElementById('sector').value = 'Technology';
+  document.getElementById('sub_vertical').value = 'B2B SaaS';
+  document.querySelector('input[name="business_model"][value="SaaS"]').checked = true;
+  document.querySelector('input[name="geography"][value="North America"]').checked = true;
+  document.getElementById('revenue_ltm').value = '85';
+  document.getElementById('ebitda_ltm').value = '-12';
+  document.getElementById('revenue_growth_pct').value = '35';
+  document.getElementById('gross_margin_pct').value = '72';
+  document.querySelector('input[name="growth_stage"][value="Growth"]').checked = true;
+  document.getElementById('description').value =
+    'Meridian Analytics is a B2B SaaS platform providing workflow automation and analytics tools to mid-market professional services firms. Sells to operations and finance teams at companies with 100-500 employees via a product-led growth motion with enterprise upsell. Per-seat subscription model with net revenue retention of approximately 115%.';
+}
+
+// ---------------------------------------------------------------------------
+// Add comp manually
+// ---------------------------------------------------------------------------
+async function addComp() {
+  const input = document.getElementById('add-comp-input');
+  const btn = document.getElementById('btn-add-comp');
+  const feedback = document.getElementById('add-comp-feedback');
+  const query = input.value.trim();
+
+  if (!query) { input.focus(); return; }
+  if (!state.sessionId) {
+    feedback.className = 'add-comp-feedback error';
+    feedback.textContent = 'Run an analysis first.';
+    return;
+  }
+
+  // Loading state
+  btn.disabled = true;
+  feedback.className = 'add-comp-feedback loading';
+  feedback.textContent = `Evaluating ${query}...`;
+
+  try {
+    const resp = await fetch(`/api/add-comp/${state.sessionId}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query }),
+    });
+
+    const data = await resp.json();
+
+    if (!resp.ok) {
+      feedback.className = 'add-comp-feedback error';
+      feedback.textContent = data.detail || 'Error adding comp.';
+      return;
+    }
+
+    // Push into state
+    state.currentAnalysis.comps.push(data);
+
+    // Re-render the table (preserves all existing rows, adds new one at bottom)
+    renderCompsTable(state.currentAnalysis);
+
+    // Flash the new row
+    const newRow = document.querySelector(`tr[data-ticker="${data.ticker}"]`);
+    if (newRow) newRow.classList.add('row-new');
+
+    // Re-render valuation banner with updated comp set
+    recalcValuationBanner();
+
+    // Clear and show success
+    input.value = '';
+    feedback.className = 'add-comp-feedback success';
+    feedback.textContent = `✓ ${data.ticker} (${data.company_name}) added — Score: ${data.similarity_score?.toFixed(1) ?? '—'}`;
+    setTimeout(() => { feedback.textContent = ''; }, 5000);
+
+  } catch (err) {
+    feedback.className = 'add-comp-feedback error';
+    feedback.textContent = 'Network error. Try again.';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Recalculate valuation banner client-side after adding a comp
+// ---------------------------------------------------------------------------
+function recalcValuationBanner() {
+  if (!state.currentAnalysis) return;
+  const comps = state.currentAnalysis.comps;
+  const intake = state.currentAnalysis.intake || {};
+  const rev = intake.revenue_ltm;
+
+  const clean = arr => arr.filter(v => v !== null && v !== undefined && v !== 'NM').map(Number).filter(v => !isNaN(v));
+  const med = arr => { const s=arr.slice().sort((a,b)=>a-b); const n=s.length; return n%2===0?(s[n/2-1]+s[n/2])/2:s[Math.floor(n/2)]; };
+  const pct = (arr, p) => { const s=arr.slice().sort((a,b)=>a-b); const idx=(s.length-1)*p/100; const lo=Math.floor(idx); const hi=Math.min(lo+1,s.length-1); return s[lo]+(s[hi]-s[lo])*(idx-lo); };
+
+  const evRevVals = clean(comps.map(c => c.financial_data?.ev_revenue_ltm));
+  const evEbtVals = clean(comps.map(c => c.financial_data?.ev_ebitda_ltm));
+
+  if (!evRevVals.length) return;
+
+  const p25 = pct(evRevVals, 25);
+  const p75 = pct(evRevVals, 75);
+  const median = med(evRevVals);
+  const meanVal = evRevVals.reduce((a,b)=>a+b,0)/evRevVals.length;
+  const medianEbt = evEbtVals.length ? med(evEbtVals) : null;
+
+  // Outlier: highest EV/Rev comp
+  const maxVal = Math.max(...evRevVals);
+  const outlierComp = comps.find(c => {
+    const v = parseFloat(c.financial_data?.ev_revenue_ltm);
+    return !isNaN(v) && Math.abs(v - maxVal) < 0.001;
+  });
+  const sorted = evRevVals.slice().sort((a,b)=>a-b);
+  const trimmed = sorted.slice(1, sorted.length - 1);
+  const medianEx = trimmed.length ? med(trimmed) : null;
+
+  // Update state
+  const iv = state.currentAnalysis.implied_valuation || {};
+  iv.median_ev_revenue_ltm = Math.round(median * 100) / 100;
+  iv.mean_ev_revenue_ltm = Math.round(meanVal * 100) / 100;
+  iv.p25_ev_revenue = Math.round(p25 * 100) / 100;
+  iv.p75_ev_revenue = Math.round(p75 * 100) / 100;
+  iv.median_ev_ebitda_ltm = medianEbt ? Math.round(medianEbt * 100) / 100 : null;
+  iv.ev_range_low_m = rev ? Math.round(p25 * rev * 10) / 10 : null;
+  iv.ev_range_high_m = rev ? Math.round(p75 * rev * 10) / 10 : null;
+  iv.outlier_ticker = outlierComp ? outlierComp.ticker : null;
+  iv.outlier_multiple = Math.round(maxVal * 100) / 100;
+  iv.median_ex_outlier = medianEx ? Math.round(medianEx * 100) / 100 : null;
+  state.currentAnalysis.implied_valuation = iv;
+
+  renderValuationBanner(state.currentAnalysis);
+}
+
+// Show initial state
+showEmptyState();
+</script>
+</body>
+</html>

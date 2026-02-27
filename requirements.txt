@@ -1,0 +1,13 @@
+fastapi
+uvicorn[standard]
+anthropic
+python-dotenv
+requests
+yfinance
+finnhub-python
+edgartools>=5.0.0
+openpyxl
+aiohttp
+httpx
+pandas
+numpy
